@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diamond Solutions Attendance</title>
+    <style>
+        :root { --main-blue: #003366; --diamond-gold: #c5a021; --bg: #f8f9fa; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .app-box { background: white; width: 100%; max-width: 380px; height: 90vh; border-radius: 30px; box-shadow: 0 20px 50px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column; }
+        .header { background: var(--main-blue); color: white; padding: 40px 20px; text-align: center; border-bottom: 5px solid var(--diamond-gold); }
+        .diamond-logo { width: 60px; height: 60px; background: white; mask: url('https://cdn-icons-png.flaticon.com/512/3011/3011504.png') no-repeat center; -webkit-mask: url('https://cdn-icons-png.flaticon.com/512/3011/3011504.png') no-repeat center; mask-size: contain; -webkit-mask-size: contain; margin: 0 auto 10px; }
+        .content { padding: 30px; flex-grow: 1; display: flex; flex-direction: column; justify-content: center; }
+        input { width: 100%; padding: 15px; margin-bottom: 20px; border: 2px solid #ddd; border-radius: 12px; font-size: 16px; box-sizing: border-box; text-align: center; }
+        .btn { width: 100%; padding: 16px; border: none; border-radius: 12px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-login { background: var(--main-blue); color: white; }
+        .btn-in { background: #28a745; color: white; margin-bottom: 15px; display: none; }
+        .btn-out { background: #dc3545; color: white; display: none; }
+        #msg { margin-top: 20px; font-size: 14px; text-align: center; color: #555; line-height: 1.5; padding: 10px; border-radius: 10px; }
+        .loader { border: 3px solid #f3f3f3; border-top: 3px solid var(--main-blue); border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-right: 5px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="app-box">
+    <div class="header">
+        <div class="diamond-logo"></div>
+        <h2 style="margin:0; font-size: 20px;">DIAMOND SOLUTIONS</h2>
+        <small style="opacity: 0.8;">ISO CERTIFIED ATTENDANCE</small>
+    </div>
+
+    <div class="content">
+        <div id="login-ui">
+            <input type="text" id="staff-name" placeholder="ဝန်ထမ်းအမည် ရိုက်ပါ">
+            <input type="password" id="pass" placeholder="Password (44448888)">
+            <button class="btn btn-login" onclick="login()">LOGIN</button>
+        </div>
+
+        <div id="action-ui" style="display:none;">
+            <button class="btn btn-in" id="btn-in" onclick="sendData('CHECK-IN')">CHECK IN (အလုပ်တက်)</button>
+            <button class="btn btn-out" id="btn-out" onclick="sendData('CHECK-OUT')">CHECK OUT (အလုပ်ဆင်း)</button>
+        </div>
+
+        <div id="msg"></div>
+    </div>
+</div>
+
+<script>
+    const SHEET_URL = "https://script.google.com/macros/s/AKfycbxNaFa6Laillsk1knwg59oUBtEiiOPn9d4nuGuk6ppWXIRQwEGpyfMxx8i9ItOzFRPM/exec";
+
+    function login() {
+        const name = document.getElementById('staff-name').value;
+        const pass = document.getElementById('pass').value;
+        if(pass === "44448888" && name !== "") {
+            document.getElementById('login-ui').style.display = 'none';
+            document.getElementById('action-ui').style.display = 'block';
+            document.getElementById('btn-in').style.display = 'block';
+            document.getElementById('btn-out').style.display = 'block';
+            document.getElementById('msg').innerHTML = "မင်္ဂလာပါ " + name + " ခင်ဗျာ။";
+        } else {
+            alert("အမည် သို့မဟုတ် Password မှားယွင်းနေပါသည်။");
+        }
+    }
+
+    async function sendData(type) {
+        const name = document.getElementById('staff-name').value;
+        const msg = document.getElementById('msg');
+        msg.innerHTML = '<div class="loader"></div> ဒေတာပို့နေသည်... ခဏစောင့်ပါ';
+
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                const loc = pos.coords.latitude + ", " + pos.coords.longitude;
+                const time = new Date().toLocaleTimeString();
+
+                try {
+                    await fetch(SHEET_URL, {
+                        method: "POST",
+                        mode: "no-cors",
+                        body: JSON.stringify({
+                            user: name,
+                            type: type,
+                            time: time,
+                            location: loc
+                        })
+                    });
+                    msg.innerHTML = `<b style="color:#28a745">${type} အောင်မြင်သည်!</b><br>အချိန်: ${time}<br>တည်နေရာ: ${loc}`;
+                } catch (e) {
+                    msg.innerHTML = "Error: အင်တာနက် လိုင်းမကောင်းပါ။";
+                }
+            }, () => {
+                msg.innerHTML = "<b style="color:red">GPS ဖွင့်ပေးရန် လိုအပ်ပါသည်။</b>";
+            });
+        }
+    }
+</script>
+
+</body>
+</html>
